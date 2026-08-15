@@ -13,12 +13,16 @@ import 'utils/app_theme.dart';
 import 'dart:html' as html;
 import 'screens/home_screen.dart';
 import 'screens/research_screen.dart';
+import 'screens/our_people_screen.dart';
+import 'screens/partners_screen.dart';
+import 'screens/contact_screen.dart';
 import 'screens/events_screen.dart';
 import 'screens/announcements_screen.dart';
 import 'screens/about_screen.dart';
 import 'screens/admin_dashboard_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/search_results_screen.dart';
+import 'utils/app_routes.dart';
 
 // RouteObserver to track navigation and save routes
 final RouteObserver<PageRoute<dynamic>> routeObserver =
@@ -164,13 +168,7 @@ class _GreatResearchHubAppState extends State<GreatResearchHubApp> {
         } else {
           // For non-protected routes, restore them directly
           // Valid routes: /home, /research, /events, /announcements, /about
-          final validRoutes = [
-            '/home',
-            '/research',
-            '/events',
-            '/announcements',
-            '/about'
-          ];
+          final validRoutes = AppRoutes.publicRoutes;
           if (validRoutes.contains(lastRoute)) {
             setState(() {
               _initialRoute = lastRoute;
@@ -228,10 +226,20 @@ class _GreatResearchHubAppState extends State<GreatResearchHubApp> {
             routes: {
               '/': (context) => const HomeScreen(),
               '/home': (context) => const HomeScreen(),
-              '/research': (context) => const ResearchScreen(),
-              '/events': (context) => const EventsScreen(),
-              '/announcements': (context) => const AnnouncementsScreen(),
-              '/about': (context) => const AboutScreen(),
+              AppRoutes.research: (context) => const ResearchScreen(),
+              AppRoutes.researchKnowledge: (context) => const ResearchScreen(),
+              AppRoutes.publications: (context) => const ResearchScreen(),
+              AppRoutes.policyBriefs: (context) => const ResearchScreen(),
+              AppRoutes.researchProjects: (context) => const ResearchScreen(),
+              AppRoutes.reports: (context) => const ResearchScreen(),
+              AppRoutes.ourPeople: (context) => const OurPeopleScreen(),
+              AppRoutes.researchAreas: (context) => const ResearchScreen(),
+              AppRoutes.partners: (context) => const PartnersScreen(),
+              AppRoutes.contact: (context) => const ContactScreen(),
+              AppRoutes.events: (context) => const EventsScreen(),
+              AppRoutes.announcements: (context) =>
+                  const AnnouncementsScreen(),
+              AppRoutes.about: (context) => const AboutScreen(),
               '/login': (context) => const LoginScreen(),
               '/dashboard': (context) => Consumer<AuthProvider>(
                     builder: (context, authProvider, child) {
@@ -389,8 +397,32 @@ class _GreatResearchHubAppState extends State<GreatResearchHubApp> {
                   );
                   break;
                 case '/research':
+                case '/research-knowledge':
+                case '/research-knowledge/publications':
+                case '/research-knowledge/policy-briefs':
+                case '/research-knowledge/research-projects':
+                case '/research-knowledge/reports':
+                case '/research-areas':
                   route = MaterialPageRoute<void>(
                     builder: (context) => const ResearchScreen(),
+                    settings: settings,
+                  );
+                  break;
+                case '/our-people':
+                  route = MaterialPageRoute<void>(
+                    builder: (context) => const OurPeopleScreen(),
+                    settings: settings,
+                  );
+                  break;
+                case '/partners':
+                  route = MaterialPageRoute<void>(
+                    builder: (context) => const PartnersScreen(),
+                    settings: settings,
+                  );
+                  break;
+                case '/contact':
+                  route = MaterialPageRoute<void>(
+                    builder: (context) => const ContactScreen(),
                     settings: settings,
                   );
                   break;

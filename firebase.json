@@ -1,0 +1,17 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "flutter": {
+    "platforms": {
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "tefontai",
+          "configurations": {
+            "web": "1:290722786225:web:9139d55cc5f9ae22d0eb90"
+          }
+        }
+      }
+    }
+  }
+}

@@ -13,6 +13,7 @@ import '../models/performance_metrics.dart';
 import '../models/platform_activity.dart';
 import '../services/performance_metrics_service.dart';
 import '../services/platform_activity_service.dart';
+import '../utils/app_colors.dart';
 import '../widgets/app_bar.dart';
 import '../widgets/app_drawer.dart';
 import '../widgets/footer.dart';
@@ -848,7 +849,7 @@ class _ChartPainter extends CustomPainter {
     final chartLeft = chartLeftPadding;
 
     final paint = Paint()
-      ..color = const Color(0xFF2E7D32) // Dark green
+      ..color = AppColors.primary
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
@@ -887,7 +888,7 @@ class _ChartPainter extends CustomPainter {
 
     // Draw points and labels
     final pointPaint = Paint()
-      ..color = const Color(0xFF2E7D32) // Dark green
+      ..color = AppColors.primary
       ..style = PaintingStyle.fill;
 
     final textPainter = TextPainter(

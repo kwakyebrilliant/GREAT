@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'dart:ui' as ui;
@@ -18,6 +19,11 @@ import '../models/platform_activity.dart';
 import '../services/event_registration_service.dart';
 import '../services/performance_metrics_service.dart';
 import '../services/platform_activity_service.dart';
+import '../models/research_content_type.dart';
+import '../models/research_area.dart';
+import '../services/newsletter_admin_service.dart';
+import '../services/collaboration_admin_service.dart';
+import '../utils/app_colors.dart';
 import '../widgets/forms/research_form.dart';
 import '../widgets/forms/event_form.dart';
 import '../widgets/forms/announcement_form.dart';
@@ -56,10 +62,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   bool _isLoadingActivity = false;
   final PlatformActivityService _activityService = PlatformActivityService();
 
+  // Research management filters
+  ResearchContentType? _researchContentTypeFilter;
+  String? _researchAreaFilter;
+
+  // Engagement data
+  List<Map<String, dynamic>> _newsletterSubscribers = [];
+  List<Map<String, dynamic>> _collaborationInquiries = [];
+  bool _isLoadingEngagement = false;
+  final NewsletterAdminService _newsletterAdminService =
+      NewsletterAdminService();
+  final CollaborationAdminService _collaborationAdminService =
+      CollaborationAdminService();
+
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
 
     // Update URL for web to /dashboard and save route
     if (kIsWeb) {
@@ -74,7 +93,61 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       _loadRegistrations();
       _loadPerformanceMetrics();
       _loadPlatformActivity();
+      _loadEngagement();
     });
+  }
+
+  Future<void> _loadEngagement() async {
+    setState(() => _isLoadingEngagement = true);
+    try {
+      final results = await Future.wait([
+        _newsletterAdminService.getSubscribers(),
+        _collaborationAdminService.getInquiries(),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _newsletterSubscribers = results[0];
+        _collaborationInquiries = results[1];
+        _isLoadingEngagement = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoadingEngagement = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to load engagement data: $e'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
+  DateTime? _timestampFromDynamic(dynamic value) {
+    if (value == null) return null;
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
+  }
+
+  List<Research> _filterResearchList(List<Research> researchList) {
+    return researchList.where((research) {
+      if (_researchContentTypeFilter != null) {
+        final type = ResearchContentType.fromFirestore(research.contentType);
+        if (type != _researchContentTypeFilter) return false;
+      }
+      if (_researchAreaFilter != null &&
+          research.category != _researchAreaFilter) {
+        return false;
+      }
+      return true;
+    }).toList();
+  }
+
+  int _countByContentType(List<Research> researchList, ResearchContentType type) {
+    return researchList
+        .where((r) =>
+            ResearchContentType.fromFirestore(r.contentType) == type)
+        .length;
   }
 
   @override
@@ -187,10 +260,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               indicatorColor: Theme.of(context).colorScheme.primary,
               tabs: const [
                 Tab(icon: Icon(Icons.dashboard), text: 'Overview'),
-                Tab(icon: Icon(Icons.science), text: 'Research'),
+                Tab(icon: Icon(Icons.menu_book), text: 'Research & Knowledge'),
                 Tab(icon: Icon(Icons.event), text: 'Events'),
                 Tab(icon: Icon(Icons.campaign), text: 'Announcements'),
                 Tab(icon: Icon(Icons.people), text: 'Registrations'),
+                Tab(icon: Icon(Icons.mail_outline), text: 'Engagement'),
               ],
             ),
           ),
@@ -205,6 +279,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 _buildEventsManagementTab(),
                 _buildAnnouncementsManagementTab(),
                 _buildRegistrationsManagementTab(),
+                _buildEngagementManagementTab(),
               ],
             ),
           ),
@@ -279,7 +354,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Research Management',
+                  'Research & Knowledge Management',
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         color: Theme.of(context).colorScheme.onSurface,
@@ -288,7 +363,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ElevatedButton.icon(
                   onPressed: () => _showAddResearchDialog(),
                   icon: const Icon(Icons.add),
-                  label: const Text('Add Research'),
+                  label: const Text('Add Research Output'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Theme.of(context).colorScheme.onPrimary,
@@ -296,6 +371,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 ),
               ],
             ),
+            const SizedBox(height: 16),
+            _buildResearchFilters(),
             const SizedBox(height: 24),
             _buildResearchList(),
           ],
@@ -411,6 +488,214 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     );
   }
 
+  Widget _buildEngagementManagementTab() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Engagement',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                ),
+                IconButton(
+                  onPressed: _loadEngagement,
+                  icon: const Icon(Icons.refresh),
+                  tooltip: 'Refresh engagement data',
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            if (_isLoadingEngagement)
+              const Center(child: CircularProgressIndicator())
+            else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildStatCard(
+                      'Newsletter Subscribers',
+                      '${_newsletterSubscribers.length}',
+                      Icons.mail_outline,
+                      Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildStatCard(
+                      'Collaboration Requests',
+                      '${_collaborationInquiries.length}',
+                      Icons.handshake_outlined,
+                      Colors.teal,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 32),
+              Text(
+                'Newsletter Subscribers',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              _buildNewsletterSubscribersList(),
+              const SizedBox(height: 32),
+              Text(
+                'Work With Us Requests',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 12),
+              _buildCollaborationInquiriesList(),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNewsletterSubscribersList() {
+    if (_newsletterSubscribers.isEmpty) {
+      return _buildEmptyEngagementCard('No newsletter subscribers yet.');
+    }
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+        ),
+      ),
+      child: ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _newsletterSubscribers.length,
+        separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final subscriber = _newsletterSubscribers[index];
+          final email = subscriber['email'] as String? ?? 'Unknown email';
+          final subscribedAt = _timestampFromDynamic(subscriber['subscribedAt']);
+          final source = subscriber['source'] as String? ?? 'website';
+
+          return ListTile(
+            leading: const Icon(Icons.email_outlined),
+            title: Text(email),
+            subtitle: Text(
+              subscribedAt != null
+                  ? 'Subscribed ${DateFormat('MMM d, yyyy').format(subscribedAt)} · $source'
+                  : 'Source: $source',
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildCollaborationInquiriesList() {
+    if (_collaborationInquiries.isEmpty) {
+      return _buildEmptyEngagementCard('No collaboration requests yet.');
+    }
+
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+        ),
+      ),
+      child: ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: _collaborationInquiries.length,
+        separatorBuilder: (_, __) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final inquiry = _collaborationInquiries[index];
+          final name = inquiry['name'] as String? ?? 'Unknown';
+          final email = inquiry['email'] as String? ?? '';
+          final organisation = inquiry['organisation'] as String? ?? '';
+          final message = inquiry['message'] as String? ?? '';
+          final status = inquiry['status'] as String? ?? 'new';
+          final submittedAt = _timestampFromDynamic(inquiry['submittedAt']);
+
+          return ExpansionTile(
+            leading: const Icon(Icons.handshake_outlined),
+            title: Text(name),
+            subtitle: Text(
+              submittedAt != null
+                  ? '${DateFormat('MMM d, yyyy').format(submittedAt)} · $status'
+                  : status,
+            ),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (email.isNotEmpty)
+                      Text('Email: $email',
+                          style: Theme.of(context).textTheme.bodyMedium),
+                    if (organisation.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text('Organisation: $organisation',
+                          style: Theme.of(context).textTheme.bodyMedium),
+                    ],
+                    if (message.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        message,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.8),
+                            ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildEmptyEngagementCard(String message) {
+    return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(
+          color: Theme.of(context).colorScheme.outline.withOpacity(0.2),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: Text(
+            message,
+            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color:
+                      Theme.of(context).colorScheme.onSurface.withOpacity(0.6),
+                ),
+          ),
+        ),
+      ),
+    );
+  }
+
   // Overview Tab Widgets
   Widget _buildQuickStats() {
     return Consumer<AppState>(
@@ -422,7 +707,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 children: [
                   Expanded(
                     child: _buildStatCard(
-                      'Total Research',
+                      'Research Outputs',
                       '${appState.researchList.length}',
                       Icons.science,
                       Theme.of(context).colorScheme.primary,
@@ -464,7 +749,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     children: [
                       Expanded(
                         child: _buildStatCard(
-                          'Total Research',
+                          'Research Outputs',
                           '${appState.researchList.length}',
                           Icons.science,
                           Theme.of(context).colorScheme.primary,
@@ -691,8 +976,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         for (var research in recentResearch.take(5)) {
           final pubDate = _parseDate(research.publicationDate);
           if (pubDate != null) {
+            final contentType =
+                ResearchContentType.fromFirestore(research.contentType);
             activities.add(_ActivityItem(
-              title: 'New research paper added',
+              title: 'New ${contentType.label} added',
               description: research.title,
               timestamp: pubDate,
               icon: Icons.science,
@@ -928,13 +1215,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                       return Row(
                         children: [
                           Expanded(
-                            child: _buildContentSection(
-                              'Research Papers',
-                              appState.researchList.length,
-                              appState.featuredResearch.length,
-                              Icons.science,
-                              Theme.of(context).colorScheme.primary,
-                            ),
+                            child: _buildResearchKnowledgeOverview(appState),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -961,13 +1242,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     } else {
                       return Column(
                         children: [
-                          _buildContentSection(
-                            'Research Papers',
-                            appState.researchList.length,
-                            appState.featuredResearch.length,
-                            Icons.science,
-                            Theme.of(context).colorScheme.primary,
-                          ),
+                          _buildResearchKnowledgeOverview(appState),
                           const SizedBox(height: 16),
                           _buildContentSection(
                             'Events',
@@ -1168,9 +1443,162 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   // Management Tab Widgets
+  Widget _buildResearchFilters() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Filter by knowledge type',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilterChip(
+              label: const Text('All types'),
+              selected: _researchContentTypeFilter == null,
+              onSelected: (_) {
+                setState(() => _researchContentTypeFilter = null);
+              },
+            ),
+            ...ResearchContentType.values.map(
+              (type) => FilterChip(
+                label: Text(type.label),
+                selected: _researchContentTypeFilter == type,
+                onSelected: (selected) {
+                  setState(() {
+                    _researchContentTypeFilter = selected ? type : null;
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Filter by research area',
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+              ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            FilterChip(
+              label: const Text('All areas'),
+              selected: _researchAreaFilter == null,
+              onSelected: (_) {
+                setState(() => _researchAreaFilter = null);
+              },
+            ),
+            ...researchAreaTitles.map(
+              (area) => FilterChip(
+                label: Text(area),
+                selected: _researchAreaFilter == area,
+                onSelected: (selected) {
+                  setState(() {
+                    _researchAreaFilter = selected ? area : null;
+                  });
+                },
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildResearchKnowledgeOverview(AppState appState) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final researchList = appState.researchList;
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: primary.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: primary.withOpacity(0.2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.menu_book, color: primary, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                'Research & Knowledge',
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            '${researchList.length} Total',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+          ),
+          Text(
+            '${appState.featuredResearch.length} Featured',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color:
+                      Theme.of(context).colorScheme.onSurface.withOpacity(0.7),
+                ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: ResearchContentType.values.map((type) {
+              final count = _countByContentType(researchList, type);
+              return Chip(
+                label: Text('${type.label}: $count'),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              );
+            }).toList(),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildResearchList() {
     return Consumer<AppState>(
       builder: (context, appState, child) {
+        final filteredResearch = _filterResearchList(appState.researchList);
+
+        if (filteredResearch.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(32),
+              child: Text(
+                appState.researchList.isEmpty
+                    ? 'No research outputs yet. Add your first output to get started.'
+                    : 'No research outputs match the selected filters.',
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withOpacity(0.6),
+                    ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          );
+        }
+
         return LayoutBuilder(
           builder: (context, constraints) {
             int crossAxisCount = 1;
@@ -1187,11 +1615,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                 crossAxisCount: crossAxisCount,
                 crossAxisSpacing: 16,
                 mainAxisSpacing: 16,
-                childAspectRatio: 1.2,
+                childAspectRatio: 0.95,
               ),
-              itemCount: appState.researchList.length,
+              itemCount: filteredResearch.length,
               itemBuilder: (context, index) {
-                final research = appState.researchList[index];
+                final research = filteredResearch[index];
                 return _buildResearchCard(research);
               },
             );
@@ -1202,6 +1630,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
   }
 
   Widget _buildResearchCard(Research research) {
+    final contentType = ResearchContentType.fromFirestore(research.contentType);
+
     return Card(
       elevation: 0,
       shape: RoundedRectangleBorder(
@@ -1268,6 +1698,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ],
             ),
             const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                Chip(
+                  label: Text(
+                    contentType.label,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor:
+                      Theme.of(context).colorScheme.primaryContainer,
+                ),
+                if (research.category.isNotEmpty)
+                  Chip(
+                    label: Text(
+                      research.category,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
             Text(
               research.abstract,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -1280,6 +1736,61 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               overflow: TextOverflow.ellipsis,
             ),
             const Spacer(),
+            if (research.publicationDate.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.calendar_today,
+                      size: 14,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withOpacity(0.6),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      research.publicationDate,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withOpacity(0.6),
+                          ),
+                    ),
+                  ],
+                ),
+              ),
+            if (research.journal.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.menu_book_outlined,
+                      size: 14,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withOpacity(0.6),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        research.journal,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withOpacity(0.6),
+                            ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Row(
               children: [
                 Icon(
@@ -2347,7 +2858,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Research'),
+        title: const Text('Delete Research Output'),
         content: Text('Are you sure you want to delete "${research.title}"?'),
         actions: [
           TextButton(
@@ -2575,7 +3086,7 @@ class _ChartPainter extends CustomPainter {
     final chartLeft = chartLeftPadding;
 
     final paint = Paint()
-      ..color = const Color(0xFF2E7D32) // Dark green
+      ..color = AppColors.primary
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke;
 
@@ -2614,7 +3125,7 @@ class _ChartPainter extends CustomPainter {
 
     // Draw points and labels
     final pointPaint = Paint()
-      ..color = const Color(0xFF2E7D32) // Dark green
+      ..color = AppColors.primary
       ..style = PaintingStyle.fill;
 
     final textPainter = TextPainter(
