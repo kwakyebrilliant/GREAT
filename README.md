@@ -22,10 +22,6 @@ Content is backed by **Firebase** (Firestore + Auth). Administrators manage rese
 
 The platform uses a slate-blue palette derived from the GREAT Research Hub brand, with gradient hero sections, Material 3 components, and Inter typography via Google Fonts.
 
-<p align="center">
-  <img src="docs/images/brand-mark.png" alt="GREAT Research Hub brand mark" width="280">
-</p>
-
 | Role | Color | Hex |
 |------|-------|-----|
 | Brand | Slate blue | `#88A3BA` |
