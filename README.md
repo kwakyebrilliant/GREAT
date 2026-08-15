@@ -1,150 +1,291 @@
-# GREAT Research Hub - Public Website
+# GREAT Research Hub
 
-A modern, responsive Flutter web application for the GREAT Research Hub, showcasing research outputs, events, news, and team information.
+<p align="center">
+  <img src="docs/images/logo.png" alt="GREAT Research Hub logo" width="360">
+</p>
 
-## Features
+<p align="center">
+  A modern, responsive Flutter web platform for the GREAT Research Hub — advancing knowledge through collaborative research on climate, energy, waste, and sustainable development.
+</p>
 
-### Core Functionality
-- **Homepage**: Mission, vision, and featured research display
-- **Research Outputs**: Browse and download research papers with metadata
-- **Events**: View upcoming conferences, workshops, and seminars
-- **News & Announcements**: Latest updates and research news
-- **Team Profiles**: Meet the research team and their specializations
-- **Search**: Global search across all content types
-- **Newsletter**: Email subscription for updates
+<p align="center">
+  <strong>Live site:</strong> <a href="https://greatresearchhub.org">greatresearchhub.org</a>
+</p>
 
-### Technical Features
-- **Responsive Design**: Optimized for desktop, tablet, and mobile
-- **Dark/Light Theme**: User preference with system detection
-- **Accessibility**: WCAG 2.1 AA compliant
-- **Performance**: Optimized loading and smooth animations
-- **Modern UI**: Clean, professional design with Material 3
+---
 
-## Getting Started
+## Overview
 
-### Prerequisites
-- Flutter SDK (3.0.0 or higher)
-- Dart SDK (3.0.0 or higher)
-- Web browser (Chrome, Firefox, Safari, Edge)
+GREAT Research Hub is a public-facing research institute website built with **Flutter for Web**. It presents the organisation’s mission, research outputs, events, announcements, leadership team, and engagement tools in a clean, professional interface with light/dark theme support.
 
-### Installation
+Content is backed by **Firebase** (Firestore + Auth). Administrators manage research, events, and announcements from a protected dashboard, while visitors can browse content, search, subscribe to the newsletter, and submit collaboration requests.
 
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd great_research_hub
-   ```
+---
 
-2. **Install dependencies**
-   ```bash
-   flutter pub get
-   ```
+## Brand & Visual Design
 
-3. **Run the application**
-   ```bash
-   flutter run -d chrome
-   ```
+The platform uses a slate-blue palette derived from the GREAT Research Hub brand, with gradient hero sections, Material 3 components, and Inter typography via Google Fonts.
 
-### Building for Production
+<p align="center">
+  <img src="docs/images/brand-mark.png" alt="GREAT Research Hub brand mark" width="280">
+</p>
 
-1. **Build for web**
-   ```bash
-   flutter build web
-   ```
+| Role | Color | Hex |
+|------|-------|-----|
+| Brand | Slate blue | `#88A3BA` |
+| Primary | Deep slate | `#547591` |
+| Primary dark | Hero gradient | `#435E74` → `#253441` |
+| Accent | Red (CTAs) | `#DC2626` |
+| Background (light) | Off-white | `#FAFAFA` |
+| Background (dark) | Navy | `#0A0E1A` |
 
-2. **Deploy the build/web folder to your web server**
+The navbar displays the transparent logo asset; favicons and PWA icons are generated from `web/logo.png` via `scripts/sync_web_icons.sh`.
+
+<p align="center">
+  <img src="docs/images/favicon.png" alt="Site favicon" width="48">
+  &nbsp;&nbsp;
+  <img src="docs/images/og-image.png" alt="Open Graph preview image" width="120">
+</p>
+
+---
+
+## Site Map & Navigation
+
+**Primary navbar (desktop):** Search · Logo (home) · Research · About · Our People · More (Partners, Events, Announcements) · Theme toggle
+
+**Footer quick links:** Home · About · Research · Our People · Partners · Events · Announcements
+
+**Contact** is available via the footer and `/contact` (not in the main navbar).
+
+```mermaid
+flowchart LR
+  Home --> Research
+  Home --> About
+  Home --> OurPeople[Our People]
+  Home --> Partners
+  Home --> Events
+  Home --> Announcements
+  Home --> Contact
+  Footer --> Newsletter
+  Footer --> WorkWithUs[Work With Us]
+```
+
+| Route | Screen | Description |
+|-------|--------|-------------|
+| `/home` | Home | Hero, statistics, featured research, upcoming events |
+| `/research` | Research & Knowledge | Unified research library with filters |
+| `/about` | About | Mission, vision, values, and organisation story |
+| `/our-people` | Our People | Leadership profiles with glass-overlay cards |
+| `/partners` | Partners | Partner organisations (placeholder) |
+| `/events` | Events | Conferences, workshops, and seminars |
+| `/announcements` | Announcements | News and institute updates |
+| `/contact` | Contact | Contact details and collaboration form |
+| `/login` | Admin login | Firebase authentication |
+| `/dashboard` | Admin dashboard | Content and engagement management |
+
+Legacy routes (`/research-knowledge/*`, `/research-areas`) redirect to `/research`.
+
+---
+
+## Pages at a Glance
+
+### Home
+
+Full-width hero with slate gradient, institute tagline, statistics strip, featured research carousel, upcoming events, and site footer with newsletter signup and **Send Request** (Work With Us) modal.
+
+### Research & Knowledge
+
+Single research hub with dual filter chips:
+
+- **Knowledge types:** Publications · Policy Briefs · Research Projects · Reports
+- **Research areas:** Climate Smart Technology · Waste and Circular Economy · Energy Transition · Sustainable Development
+
+Each output shows title, authors, year, journal/publisher, abstract, DOI metrics, and download/view links.
+
+<p align="center">
+  <img src="docs/images/research-card.jpg" alt="Research content imagery example" width="420">
+</p>
+
+### Our People
+
+Two-tone layout with leadership headline and profile cards featuring photo, name, title, summary, social links (ORCID, Google Scholar), and expandable bio dialog — profiles moved out of About into a dedicated page.
+
+<p align="center">
+  <img src="docs/images/leadership-profile.jpg" alt="Leadership profile example" width="200">
+  &nbsp;&nbsp;
+  <img src="docs/images/leadership-profile-2.jpg" alt="Leadership profile example" width="200">
+</p>
+
+### Events & Announcements
+
+Browse and filter institute events with registration support. Announcements surface featured and recent updates with publish dates and categories.
+
+<p align="center">
+  <img src="docs/images/events-card.jpg" alt="Events content imagery example" width="420">
+</p>
+
+### Contact & Footer Engagement
+
+- **Address:** CX-077-2667, Kasoa, Central Region, Ghana
+- **Email:** research@greatresearchhub.org
+- **Newsletter:** Footer signup stored in Firestore (`newsletterSubscribers`)
+- **Work With Us:** Modal form for collaboration inquiries (`collaborationInquiries`)
+
+---
+
+## Admin Dashboard
+
+Authenticated admins access `/dashboard` with six tabs:
+
+| Tab | Purpose |
+|-----|---------|
+| Overview | Stats, activity feed, content breakdown by knowledge type |
+| Research & Knowledge | CRUD for research outputs with content-type and area filters |
+| Events | Create and manage events |
+| Announcements | Publish and edit announcements |
+| Registrations | View event registration submissions |
+| Engagement | Newsletter subscribers and Work With Us requests |
+
+Research forms include **Knowledge Type**, **Research Area**, journal/publisher, year, DOI, and PDF/view URL fields aligned with the public research page.
+
+---
+
+## Technical Stack
+
+| Layer | Technology |
+|-------|------------|
+| Framework | Flutter 3.x (Web) |
+| State | Provider |
+| Backend | Firebase Auth, Cloud Firestore |
+| UI | Material 3, Google Fonts (Inter), flutter_animate |
+| Search | Client-side search service across content types |
+| Deployment | `flutter build web --release` → static hosting (e.g. Bluehost) |
+
+### Firestore collections
+
+- `research` — research outputs with `contentType` and `category` (research area)
+- `events` / event registrations
+- `announcements`
+- `newsletterSubscribers` — public create, admin list
+- `collaborationInquiries` — public create, admin read
+
+Security rules live in `firestore.rules` (project: **tefontai**).
+
+---
 
 ## Project Structure
 
 ```
 lib/
-├── main.dart                 # Application entry point
-├── models/                   # Data models
-│   ├── research.dart
+├── main.dart                      # Entry point, routing, Firebase init
+├── firebase_options.dart
+├── models/
+│   ├── research.dart              # Research output model
+│   ├── research_content_type.dart # Publication, policy brief, etc.
+│   ├── research_area.dart         # Thematic focus areas
+│   ├── person_profile.dart        # Leadership profiles
 │   ├── event.dart
-│   ├── news.dart
-│   └── team_member.dart
-├── providers/                # State management
-│   ├── app_state.dart
-│   └── theme_provider.dart
-├── screens/                  # Main screens
-│   └── home_screen.dart
-├── widgets/                  # Reusable UI components
-│   ├── app_bar.dart
-│   ├── app_drawer.dart
-│   ├── search_bar.dart
-│   ├── hero_section.dart
-│   ├── featured_research.dart
-│   ├── upcoming_events.dart
-│   ├── latest_news.dart
-│   ├── statistics_section.dart
-│   ├── newsletter_signup.dart
-│   └── footer.dart
-└── utils/                    # Utilities and constants
+│   ├── announcement.dart
+│   └── ...
+├── providers/
+│   ├── app_state.dart             # Content state + Firebase loading
+│   ├── auth_provider.dart         # Admin authentication
+│   └── theme_provider.dart        # Light / dark / system theme
+├── screens/
+│   ├── home_screen.dart
+│   ├── research_screen.dart       # Unified Research & Knowledge
+│   ├── our_people_screen.dart
+│   ├── about_screen.dart
+│   ├── contact_screen.dart
+│   ├── events_screen.dart
+│   ├── announcements_screen.dart
+│   ├── partners_screen.dart
+│   ├── admin_dashboard_screen.dart
+│   └── login_screen.dart
+├── services/                      # Firestore + API services
+├── widgets/
+│   ├── app_bar.dart               # Responsive navbar + logo
+│   ├── footer.dart                # Quick links, newsletter, Work With Us
+│   ├── people_profiles_section.dart
+│   └── forms/                     # Admin CRUD forms
+└── utils/
     ├── app_colors.dart
-    └── app_theme.dart
+    ├── app_theme.dart
+    ├── app_routes.dart
+    └── app_constants.dart
+
+web/
+├── logo.png                       # Master logo for favicons
+├── favicon*.png                   # Generated favicons
+├── icons/                         # PWA icons
+├── og-image.png                   # Social preview
+└── index.html
+
+docs/images/                       # README screenshots and brand assets
+scripts/
+├── sync_web_icons.sh              # Regenerate favicons from web/logo.png
+└── make_logo_asset.py             # Transparent navbar logo for app bar
 ```
 
-## Dependencies
+---
 
-### Core Dependencies
-- `flutter`: Flutter framework
-- `provider`: State management
-- `google_fonts`: Typography
-- `flutter_animate`: Animations
+## Getting Started
 
-### UI Dependencies
-- `cached_network_image`: Image caching
-- `flutter_html`: HTML rendering
-- `flutter_staggered_grid_view`: Grid layouts
-- `shimmer`: Loading animations
+### Prerequisites
 
-### Utility Dependencies
-- `http`: HTTP requests
-- `url_launcher`: External links
-- `intl`: Internationalization
-- `shared_preferences`: Local storage
+- Flutter SDK ≥ 3.0.0
+- Dart SDK ≥ 3.0.0
+- Chrome (or another supported browser)
+- Firebase project configured (`firebase_options.dart`)
 
-## Configuration
+### Install & run
 
-### Theme Customization
-Edit `lib/utils/app_colors.dart` and `lib/utils/app_theme.dart` to customize:
-- Color scheme
-- Typography
-- Component styles
-- Dark/light theme variants
+```bash
+git clone <repository-url>
+cd Great
+flutter pub get
+flutter run -d chrome
+```
 
-### Content Management
-The app uses mock data in `lib/providers/app_state.dart`. To integrate with a real backend:
-1. Replace mock data with API calls
-2. Update the data models as needed
-3. Implement proper error handling
+### Build for production
 
-## Features Implementation
+```bash
+flutter build web --release
+```
 
-### Search Functionality
-- Global search across research, news, and events
-- Real-time search suggestions
-- Filter by content type
+Upload the contents of `build/web/` to your web host.
 
-### Responsive Design
-- Mobile-first approach
-- Breakpoints for different screen sizes
-- Adaptive layouts and components
+### Update logo & favicon
 
-### Accessibility
-- Semantic HTML structure
-- Keyboard navigation support
-- Screen reader compatibility
-- High contrast support
+1. Replace `web/logo.png` with the new master image (512×512 or larger recommended).
+2. Regenerate web icons:
 
-## Performance Optimizations
+```bash
+./scripts/sync_web_icons.sh
+python3 scripts/make_logo_asset.py
+```
 
-- Lazy loading of images
-- Efficient state management
-- Minimal rebuilds with Provider
-- Optimized animations
-- Code splitting for better loading
+3. Rebuild and redeploy.
+
+### Deploy Firestore rules
+
+```bash
+firebase deploy --only firestore:rules --project tefontai
+```
+
+---
+
+## Responsive Behaviour
+
+| Breakpoint | Layout |
+|------------|--------|
+| > 1200px | Full desktop navbar with text labels and search bar |
+| 801–1200px | Compact navbar with icon buttons |
+| ≤ 800px | Hamburger menu, logo in title, search dialog |
+
+Light and dark themes follow system preference or manual toggle (persisted locally).
+
+---
 
 ## Browser Support
 
@@ -153,32 +294,16 @@ The app uses mock data in `lib/providers/app_state.dart`. To integrate with a re
 - Safari 14+
 - Edge 90+
 
-## Contributing
+---
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests and linting
-5. Submit a pull request
+## Contact
+
+- **Email:** [research@greatresearchhub.org](mailto:research@greatresearchhub.org)
+- **Website:** [https://greatresearchhub.org](https://greatresearchhub.org)
+- **Address:** CX-077-2667, Kasoa, Central Region, Ghana
+
+---
 
 ## License
 
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Support
-
-For support and questions, please contact:
-- Email: info@greatresearch.org
-- Website: https://greatresearch.org
-
-## Acknowledgments
-
-- Flutter team for the excellent framework
-- Material Design for UI guidelines
-- Open source community for various packages
-
-
-
-
-
-
+This project is licensed under the MIT License — see the LICENSE file for details.
