@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  A modern, responsive Flutter web platform for the GREAT Research Hub — advancing knowledge through collaborative research on climate, energy, waste, and sustainable development.
+  A web platform for the GREAT Research Hub — advancing knowledge through collaborative research on climate, energy, waste, and sustainable development.
 </p>
 
 <p align="center">
@@ -39,14 +39,6 @@ The platform uses a slate-blue palette derived from the GREAT Research Hub brand
 | Background (light) | Off-white | `#FAFAFA` |
 | Background (dark) | Navy | `#0A0E1A` |
 
-The navbar displays the transparent logo asset; favicons and PWA icons are generated from `web/logo.png` via `scripts/sync_web_icons.sh`.
-
-<p align="center">
-  <img src="docs/images/favicon.png" alt="Site favicon" width="48">
-  &nbsp;&nbsp;
-  <img src="docs/images/og-image.png" alt="Open Graph preview image" width="120">
-</p>
-
 ---
 
 ## Site Map & Navigation
@@ -55,7 +47,6 @@ The navbar displays the transparent logo asset; favicons and PWA icons are gener
 
 **Footer quick links:** Home · About · Research · Our People · Partners · Events · Announcements
 
-**Contact** is available via the footer and `/contact` (not in the main navbar).
 
 ```mermaid
 flowchart LR
@@ -79,74 +70,6 @@ flowchart LR
 | `/partners` | Partners | Partner organisations (placeholder) |
 | `/events` | Events | Conferences, workshops, and seminars |
 | `/announcements` | Announcements | News and institute updates |
-| `/contact` | Contact | Contact details and collaboration form |
-| `/login` | Admin login | Firebase authentication |
-| `/dashboard` | Admin dashboard | Content and engagement management |
-
-Legacy routes (`/research-knowledge/*`, `/research-areas`) redirect to `/research`.
-
----
-
-## Pages at a Glance
-
-### Home
-
-Full-width hero with slate gradient, institute tagline, statistics strip, featured research carousel, upcoming events, and site footer with newsletter signup and **Send Request** (Work With Us) modal.
-
-### Research & Knowledge
-
-Single research hub with dual filter chips:
-
-- **Knowledge types:** Publications · Policy Briefs · Research Projects · Reports
-- **Research areas:** Climate Smart Technology · Waste and Circular Economy · Energy Transition · Sustainable Development
-
-Each output shows title, authors, year, journal/publisher, abstract, DOI metrics, and download/view links.
-
-<p align="center">
-  <img src="docs/images/research-card.jpg" alt="Research content imagery example" width="420">
-</p>
-
-### Our People
-
-Two-tone layout with leadership headline and profile cards featuring photo, name, title, summary, social links (ORCID, Google Scholar), and expandable bio dialog — profiles moved out of About into a dedicated page.
-
-<p align="center">
-  <img src="docs/images/leadership-profile.jpg" alt="Leadership profile example" width="200">
-  &nbsp;&nbsp;
-  <img src="docs/images/leadership-profile-2.jpg" alt="Leadership profile example" width="200">
-</p>
-
-### Events & Announcements
-
-Browse and filter institute events with registration support. Announcements surface featured and recent updates with publish dates and categories.
-
-<p align="center">
-  <img src="docs/images/events-card.jpg" alt="Events content imagery example" width="420">
-</p>
-
-### Contact & Footer Engagement
-
-- **Address:** CX-077-2667, Kasoa, Central Region, Ghana
-- **Email:** research@greatresearchhub.org
-- **Newsletter:** Footer signup stored in Firestore (`newsletterSubscribers`)
-- **Work With Us:** Modal form for collaboration inquiries (`collaborationInquiries`)
-
----
-
-## Admin Dashboard
-
-Authenticated admins access `/dashboard` with six tabs:
-
-| Tab | Purpose |
-|-----|---------|
-| Overview | Stats, activity feed, content breakdown by knowledge type |
-| Research & Knowledge | CRUD for research outputs with content-type and area filters |
-| Events | Create and manage events |
-| Announcements | Publish and edit announcements |
-| Registrations | View event registration submissions |
-| Engagement | Newsletter subscribers and Work With Us requests |
-
-Research forms include **Knowledge Type**, **Research Area**, journal/publisher, year, DOI, and PDF/view URL fields aligned with the public research page.
 
 ---
 
@@ -160,16 +83,6 @@ Research forms include **Knowledge Type**, **Research Area**, journal/publisher,
 | UI | Material 3, Google Fonts (Inter), flutter_animate |
 | Search | Client-side search service across content types |
 | Deployment | `flutter build web --release` → static hosting (e.g. Bluehost) |
-
-### Firestore collections
-
-- `research` — research outputs with `contentType` and `category` (research area)
-- `events` / event registrations
-- `announcements`
-- `newsletterSubscribers` — public create, admin list
-- `collaborationInquiries` — public create, admin read
-
-Security rules live in `firestore.rules` (project: **tefontai**).
 
 ---
 
