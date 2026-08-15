@@ -8,10 +8,6 @@
   A web platform for the GREAT Research Hub — advancing knowledge through collaborative research on climate, energy, waste, and sustainable development.
 </p>
 
-<p align="center">
-  <strong>Live site:</strong> <a href="https://greatresearchhub.org">greatresearchhub.org</a>
-</p>
-
 ---
 
 ## Overview
